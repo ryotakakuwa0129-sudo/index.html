@@ -119,7 +119,7 @@
           throw new Error('LIFF SDKを読み込めませんでした。');
         }
 
-        await liff.init({ liffId: LIFF_ID });
+        await liff.init();
 
         // 外部ブラウザで未ログインの場合はLINEログインへ移動
         if (!liff.isLoggedIn()) {
