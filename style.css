@@ -1,43 +1,246 @@
-body{
-  background:#eef3ff;
-  font-family:sans-serif;
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  min-height:100vh;
+
+* {
+  box-sizing: border-box;
 }
 
-.card{
-  background:#fff;
-  padding:20px;
-  border-radius:16px;
-  width:100%;
-  max-width:420px;
-  box-shadow:0 8px 20px rgba(0,0,0,.1);
+html {
+  min-height: 100%;
+  background: #eef3ff;
 }
 
-.center{text-align:center}
+body {
+  margin: 0;
+  padding: 20px;
+  min-height: 100vh;
 
-.menu-btn,button{
-  display:block;
-  width:100%;
-  margin:10px 0;
-  padding:14px;
-  border-radius:12px;
-  background:#2563eb;
-  color:#fff;
-  border:none;
-  font-weight:bold;
-  text-decoration:none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  background: #eef3ff;
+  color: #1f2937;
+
+  font-family:
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
 }
 
-.subjects{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:8px;
+.card {
+  width: 100%;
+  max-width: 420px;
+
+  padding: 24px 20px;
+
+  border-radius: 16px;
+  background: #fff;
+
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .10);
 }
 
-.subjects button.active{
-  background:#06c755;
+.center {
+  text-align: center;
 }
 
+h1,
+h2 {
+  margin: 0 0 18px;
+  line-height: 1.4;
+}
+
+.status {
+  margin: 12px 0 18px;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+.error-text {
+  color: #c62828;
+}
+
+/* メニュー */
+
+.menu {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+/* 共通ボタン */
+
+.menu-btn,
+button {
+  display: block;
+  width: 100%;
+
+  margin: 10px 0;
+  padding: 14px 16px;
+
+  border: 0;
+  border-radius: 12px;
+
+  background: #2563eb;
+  color: #fff;
+
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.4;
+
+  text-align: center;
+  text-decoration: none;
+
+  cursor: pointer;
+
+  transition:
+    background-color .15s ease,
+    opacity .15s ease,
+    transform .15s ease;
+}
+
+.menu .menu-btn {
+  margin: 0;
+}
+
+.menu-btn:hover,
+button:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+button:active,
+.menu-btn:active {
+  transform: translateY(1px);
+}
+
+button:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+}
+
+.secondary-btn {
+  background: #64748b;
+}
+
+.secondary-btn:hover {
+  background: #475569;
+}
+
+/* 教科選択 */
+
+.subjects {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.subjects button {
+  margin: 0;
+  padding: 11px 6px;
+  font-size: .95rem;
+}
+
+.subjects button.active {
+  background: #06c755;
+}
+
+/* 入力欄 */
+
+textarea,
+input[type="date"] {
+  display: block;
+  width: 100%;
+
+  margin: 12px 0;
+  padding: 12px;
+
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+
+  background: #fff;
+  color: #1f2937;
+
+  font: inherit;
+}
+
+textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+
+textarea:focus,
+input[type="date"]:focus {
+  outline: 2px solid #93c5fd;
+  border-color: #2563eb;
+}
+
+textarea:disabled,
+input:disabled {
+  background: #f1f5f9;
+  cursor: not-allowed;
+}
+
+/* 宿題一覧 */
+
+.homework-list {
+  display: grid;
+  gap: 9px;
+  margin: 16px 0;
+}
+
+.homework-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+
+  padding: 12px;
+
+  border: 1px solid #dbe3ef;
+  border-radius: 10px;
+
+  background: #f8faff;
+
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+
+  cursor: pointer;
+}
+
+.homework-item input[type="checkbox"] {
+  flex: 0 0 auto;
+
+  width: 19px;
+  height: 19px;
+
+  margin: 2px 0 0;
+
+  accent-color: #2563eb;
+}
+
+.empty-message {
+  margin: 0;
+  padding: 16px 10px;
+
+  color: #64748b;
+  text-align: center;
+}
+
+/* 非表示 */
+
+[hidden] {
+  display: none !important;
+}
+
+/* スマートフォン */
+
+@media (max-width: 480px) {
+  body {
+    padding: 14px;
+    align-items: flex-start;
+  }
+
+  .card {
+    margin: auto 0;
+    padding: 21px 16px;
+  }
+}
