@@ -1,61 +1,214 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width">
-<link rel="stylesheet" href="style.css">
-<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-<script src="api.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eef3ff">
+  <title>完了登録｜宿題管理</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <script src="api.js"></script>
 </head>
-
 <body>
-<div class="card">
-<h2>✅ 完了登録</h2>
-<div id="status">読み込み中…</div>
-<div id="list"></div>
-<button id="doneBtn" onclick="done()">完了</button>
-</div>
+  <main class="card">
+    <h2>✅ 完了登録</h2>
 
-<script>
-let userId;
+    <p id="status" class="status" role="status" aria-live="polite">
+      読み込み中…
+    </p>
 
-async function init(){
-  await liff.init({ liffId:"2008725002-jHJsEKRx" });
-  const profile = await liff.getProfile();
-  userId = profile.userId;
+    <div id="list" class="homework-list" aria-label="未完了の宿題"></div>
 
-  const res = await post({ action:"checkUser", userId });
-  const statusEl = document.getElementById("status");
-  const doneBtn = document.getElementById("doneBtn");
+    <button id="doneBtn" type="button" onclick="done()" disabled>
+      完了
+    </button>
 
-  if(!res.registered){
-    statusEl.innerHTML = "⚠️ 未登録です。<br>登録ページに移動します…";
-    doneBtn.disabled = true;
-    setTimeout(()=>location.href="register.html", 1500);
-    return;
-  } else {
-    statusEl.innerText = "✅ 登録済み";
-  }
+    <a id="menuLink" class="menu-btn secondary-btn" href="index.html" hidden>
+      メニューへ戻る
+    </a>
+  </main>
 
-  const list = await post({action:"getUndoneHomework", userId});
-  const box = document.getElementById("list");
+  <script>
+    'use strict';
 
-  list.forEach(v=>{
-    const l=document.createElement("label");
-    l.innerHTML=`<input type="checkbox" value="${v}"> ${v}`;
-    box.appendChild(l);
-  });
-}
+    const statusEl = document.getElementById('status');
+    const listEl = document.getElementById('list');
+    const doneBtn = document.getElementById('doneBtn');
+    const menuLink = document.getElementById('menuLink');
 
-async function done(){
-  const checked=[...document.querySelectorAll("input:checked")].map(x=>x.value);
-  if(!checked.length) return alert("完了項目を選択してください");
-  await post({action:"doneHomework", userId, doneList:checked});
-  alert("完了登録しました");
-  liff.closeWindow();
-}
+    let isSending = false;
 
-init();
-</script>
+    function setStatus(message, isError = false) {
+      statusEl.textContent = message;
+      statusEl.classList.toggle('error-text', isError);
+    }
+
+    // 宿題一覧の表示
+    function renderHomework(items) {
+      listEl.replaceChildren();
+
+      if (!Array.isArray(items) || items.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'empty-message';
+        empty.textContent = '未完了の宿題はありません。';
+
+        listEl.appendChild(empty);
+        doneBtn.disabled = true;
+        return;
+      }
+
+      items.forEach(value => {
+        const task = String(value);
+
+        const label = document.createElement('label');
+        label.className = 'homework-item';
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.name = 'homework';
+        checkbox.value = task;
+
+        const text = document.createElement('span');
+        text.textContent = task;
+
+        label.append(checkbox, text);
+        listEl.appendChild(label);
+      });
+
+      doneBtn.disabled = false;
+    }
+
+    // 初期化
+    async function init() {
+      doneBtn.disabled = true;
+      menuLink.hidden = true;
+
+      try {
+        await initLiff();
+
+        if (!liff.isLoggedIn()) {
+          liff.login({
+            redirectUri: window.location.href
+          });
+          return;
+        }
+
+        // 登録確認
+        const userResult = await post({
+          action: 'checkUser'
+        });
+
+        if (!userResult.registered) {
+          setStatus('⚠️ 未登録です。登録ページに移動します。');
+
+          window.setTimeout(() => {
+            window.location.href = 'register.html';
+          }, 1200);
+
+          return;
+        }
+
+        // 未完了宿題取得
+        const items = await post({
+          action: 'getUndoneHomework'
+        });
+
+        renderHomework(items);
+
+        setStatus(
+          '✅ 登録済みです。完了した宿題を選択してください。'
+        );
+
+      } catch (error) {
+        console.error('完了登録ページ初期化エラー:', error);
+
+        setStatus(
+          error && error.message
+            ? error.message
+            : '読み込みに失敗しました。',
+          true
+        );
+
+        menuLink.hidden = false;
+      }
+    }
+
+    // 完了登録
+    async function done() {
+      if (isSending) return;
+
+      const checked = Array.from(
+        listEl.querySelectorAll(
+          'input[name="homework"]:checked'
+        )
+      ).map(input => input.value);
+
+      if (checked.length === 0) {
+        alert('完了した宿題を選択してください。');
+        return;
+      }
+
+      isSending = true;
+      doneBtn.disabled = true;
+      doneBtn.textContent = '登録中…';
+
+      setStatus('完了登録をしています…');
+
+      try {
+        const result = await post({
+          action: 'doneHomework',
+          doneList: checked
+        });
+
+        const updated = Number(result && result.updated) || 0;
+
+        // 最新の未完了一覧を再取得
+        const remaining = await post({
+          action: 'getUndoneHomework'
+        });
+
+        renderHomework(remaining);
+
+        setStatus(
+          '✅ 完了登録しました（' + updated + '件）。'
+        );
+
+        alert('完了登録しました。');
+
+        if (liff.isInClient()) {
+          liff.closeWindow();
+          return;
+        }
+
+      } catch (error) {
+        console.error('完了登録エラー:', error);
+
+        setStatus(
+          error && error.message
+            ? error.message
+            : '完了登録に失敗しました。',
+          true
+        );
+
+        alert(statusEl.textContent);
+
+      } finally {
+        isSending = false;
+        doneBtn.textContent = '完了';
+
+        if (!liff || !liff.isInClient()) {
+          doneBtn.disabled =
+            listEl.querySelectorAll(
+              'input[name="homework"]'
+            ).length === 0;
+        }
+      }
+    }
+
+    window.done = done;
+
+    init();
+  </script>
 </body>
 </html>
