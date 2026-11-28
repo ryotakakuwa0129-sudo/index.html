@@ -1,50 +1,173 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width">
-<link rel="stylesheet" href="style.css">
-<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-<script src="api.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eef3ff">
+  <title>ユーザー登録｜宿題管理</title>
+
+  <link rel="stylesheet" href="style.css">
+
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <script src="api.js"></script>
 </head>
 
 <body>
-<div class="card center">
-  <h2>👤 ユーザー登録</h2>
-  <p id="status">読み込み中…</p>
-  <button id="registerBtn" style="display:none" onclick="register()">登録する</button>
-</div>
+  <main class="card center">
 
-<script>
-let userId;
+    <h2>👤 ユーザー登録</h2>
 
-async function init(){
-  await liff.init({ liffId: "2008725002-jHJsEKRx" });
-  const profile = await liff.getProfile();
-  userId = profile.userId;
+    <p id="status" class="status" role="status" aria-live="polite">
+      読み込み中…
+    </p>
 
-  const res = await post({ action: "checkUser", userId });
-  const statusEl = document.getElementById("status");
-  const btn = document.getElementById("registerBtn");
+    <button
+      id="registerBtn"
+      type="button"
+      onclick="register()"
+      hidden
+      disabled
+    >
+      登録する
+    </button>
 
-  if(res.registered){
-    statusEl.innerText = "✅ 登録済みです";
-    setTimeout(()=>liff.closeWindow(), 1000);
-  } else {
-    statusEl.innerText = "未登録です";
-    btn.style.display = "block";
-  }
-}
+    <a
+      id="menuLink"
+      class="menu-btn secondary-btn"
+      href="index.html"
+      hidden
+    >
+      メニューへ戻る
+    </a>
 
-async function register(){
-  if(!userId) return;
-  await post({ action: "register", userId });
-  document.getElementById("status").innerText = "✅ 登録完了しました";
-  document.getElementById("registerBtn").style.display = "none";
-  setTimeout(()=>liff.closeWindow(), 500);
-}
+  </main>
 
-init();
-</script>
+  <script>
+    'use strict';
+
+    const statusEl = document.getElementById('status');
+    const registerBtn = document.getElementById('registerBtn');
+    const menuLink = document.getElementById('menuLink');
+
+    let isRegistering = false;
+
+    // 初期化
+    async function init() {
+      registerBtn.hidden = true;
+      registerBtn.disabled = true;
+      menuLink.hidden = true;
+
+      try {
+        await initLiff();
+
+        if (!liff.isLoggedIn()) {
+          statusEl.textContent =
+            'LINEログイン画面へ移動します…';
+
+          liff.login({
+            redirectUri: window.location.href
+          });
+
+          return;
+        }
+
+        // 登録状況確認
+        const result = await post({
+          action: 'checkUser'
+        });
+
+        if (result.registered) {
+          statusEl.textContent = '✅ 登録済みです';
+
+          if (liff.isInClient()) {
+            window.setTimeout(() => {
+              liff.closeWindow();
+            }, 1000);
+          } else {
+            menuLink.hidden = false;
+          }
+
+          return;
+        }
+
+        statusEl.textContent =
+          '未登録です。下のボタンから登録してください。';
+
+        registerBtn.hidden = false;
+        registerBtn.disabled = false;
+
+      } catch (error) {
+        console.error('ユーザー登録ページ初期化エラー:', error);
+
+        statusEl.textContent =
+          error && error.message
+            ? error.message
+            : '初期化に失敗しました。';
+
+        statusEl.classList.add('error-text');
+        menuLink.hidden = false;
+      }
+    }
+
+    // ユーザー登録
+    async function register() {
+      if (isRegistering) return;
+
+      isRegistering = true;
+
+      registerBtn.disabled = true;
+      registerBtn.textContent = '登録中…';
+
+      statusEl.textContent = '登録しています…';
+      statusEl.classList.remove('error-text');
+
+      try {
+        const result = await post({
+          action: 'register'
+        });
+
+        if (!result || result.registered !== true) {
+          throw new Error(
+            '登録結果を確認できませんでした。'
+          );
+        }
+
+        statusEl.textContent = result.alreadyRegistered
+          ? '✅ すでに登録されています。'
+          : '✅ 登録が完了しました。';
+
+        registerBtn.hidden = true;
+
+        if (liff.isInClient()) {
+          window.setTimeout(() => {
+            liff.closeWindow();
+          }, 900);
+        } else {
+          menuLink.hidden = false;
+        }
+
+      } catch (error) {
+        console.error('ユーザー登録エラー:', error);
+
+        statusEl.textContent =
+          error && error.message
+            ? error.message
+            : '登録に失敗しました。';
+
+        statusEl.classList.add('error-text');
+
+        registerBtn.disabled = false;
+        registerBtn.textContent = 'もう一度登録する';
+
+      } finally {
+        isRegistering = false;
+      }
+    }
+
+    window.register = register;
+
+    init();
+  </script>
 </body>
 </html>
